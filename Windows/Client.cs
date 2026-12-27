@@ -21,7 +21,6 @@ using System.IO;
 using System.Globalization;
 using NtApiDotNet.Ndr;
 using RpcInvestigator.Util;
-using Range = FastColoredTextBoxNS.Range;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Emit;
@@ -148,7 +147,7 @@ namespace RpcInvestigator
             //
             try
             {
-                assembly = ClientCompiler.Compile(rpcClientSourceCode.Text);
+                assembly = ClientCompiler.Compile(rpcClientSourceCode.Source);
             }
             catch (Exception ex)
             {
@@ -240,25 +239,7 @@ namespace RpcInvestigator
         private void SetSourceCode()
         {
             var code = ClientCompiler.GetBaseClientCode(m_RpcServer);
-            rpcClientSourceCode.Text = code;
-            var lines = rpcClientSourceCode.FindLines(@"public async Task\<bool\> Run",
-                System.Text.RegularExpressions.RegexOptions.None);
-            if (lines.Count != 1)
-            {
-                throw new Exception("Unexpected source code layout.");
-            }
-            var range = new Range(rpcClientSourceCode, lines[0]);
-            rpcClientSourceCode.DoCaretVisible();
-            var regions = rpcClientSourceCode.FindLines("#region ", System.Text.RegularExpressions.RegexOptions.None);
-            foreach (var line in regions)
-            {
-                if (rpcClientSourceCode.Lines[line].Contains("#region Client Implementation"))
-                {
-                    continue;
-                }
-                rpcClientSourceCode.CollapseFoldingBlock(line);
-            }
-            rpcClientSourceCode.Selection = range;
+            rpcClientSourceCode.LoadSource(code);
         }
 
         private void connectButton_Click(object sender, EventArgs e)

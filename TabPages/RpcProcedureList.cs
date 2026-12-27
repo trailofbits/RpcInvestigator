@@ -7,15 +7,11 @@
 //
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Windows.Forms;
-using BrightIdeasSoftware;
-using System.Drawing;
-using System.Linq;
+using RpcInvestigator.Windows.Controls;
 using NtApiDotNet;
 using NtApiDotNet.Ndr;
 using System.Diagnostics;
-using RpcInvestigator.Util;
 
 namespace RpcInvestigator
 {
@@ -23,59 +19,18 @@ namespace RpcInvestigator
 
     public class RpcProcedureList : TabPage
     {
-        public FastObjectListView m_Listview;
+        private readonly DetailsList<NdrProcedureDefinition> m_Listview;
 
         public RpcProcedureList()
         {
-            m_Listview = new FastObjectListView();
-            Random random = new Random();
-            string rand = random.Next().ToString();
-            m_Listview.OwnerDraw = true;
-            m_Listview.BorderStyle = BorderStyle.FixedSingle;
-            m_Listview.CellEditUseWholeCell = false;
-            m_Listview.Cursor = Cursors.Default;
-            m_Listview.Dock = DockStyle.Fill;
-            m_Listview.FullRowSelect = true;
-            m_Listview.GridLines = true;
-            m_Listview.HideSelection = false;
-            m_Listview.Location = new Point(0, 0);
-            m_Listview.Margin = new Padding(5);
-            m_Listview.Name = "RpcProcedureListview" + rand;
-            m_Listview.UseAlternatingBackColors = true;
-            m_Listview.AlternateRowBackColor = Color.LightBlue;
-            m_Listview.UseCompatibleStateImageBehavior = false;
-            m_Listview.View = View.Details;
-            m_Listview.VirtualMode = true;
-            m_Listview.ShowGroups = false;
-            m_Listview.Alignment = ListViewAlignment.Left;
-            Generator.GenerateColumns(m_Listview, typeof(NdrProcedureDefinition), true);
-            foreach (var column in m_Listview.AllColumns)
-            {
-                column.Renderer = new NoEllipsisRenderer();
-                column.MaximumWidth = -1;
-            }
-            m_Listview.RowHeight = 125;
-            m_Listview.AllColumns[1].AspectToStringConverter = delegate (object Params)
-            {
-                if (Params == null)
-                {
-                    return "<null>";
-                }
-                StringBuilder sb = new StringBuilder();
-                foreach (var param in (IList<NdrProcedureParameter>)Params)
-                {
-                    sb.AppendLine(param.ToString());
-                }
-                return sb.ToString();
-            };
-            m_Listview.AllColumns[8].AspectToStringConverter = delegate (object DispatchFunction)
-            {
-                if (DispatchFunction == null)
-                {
-                    return "<null>";
-                }
-                return "0x" + ((IntPtr)DispatchFunction).ToString("X");
-            };
+            m_Listview = new DetailsList<NdrProcedureDefinition>("RpcProcedureListview");
+            m_Listview.RowTemplate.Height = 125;
+            m_Listview.DefaultCellStyle.Alignment = DataGridViewContentAlignment.TopLeft;
+            m_Listview.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            m_Listview.SetValue(nameof(NdrProcedureDefinition.Params), row =>
+                row.Params == null ? "<null>" : string.Join(Environment.NewLine, row.Params));
+            m_Listview.SetValue(nameof(NdrProcedureDefinition.DispatchFunction),
+                row => $"0x{row.DispatchFunction:X}");
             Controls.Add(m_Listview);
         }
 
@@ -90,10 +45,7 @@ namespace RpcInvestigator
                 {
                     if (Procedures.Count > 0)
                     {
-                        m_Listview.ClearObjects();
-                        m_Listview.SetObjects(Procedures);
-                        m_Listview.RebuildColumns();
-                        m_Listview.AutoResizeColumns();
+                        m_Listview.SetRows(Procedures);
                     }
                 }
             }
@@ -105,14 +57,7 @@ namespace RpcInvestigator
             }
         }
 
-        public int GetCount()
-        {
-            if (m_Listview.Objects == null)
-            {
-                return 0;
-            }
-            return m_Listview.Objects.Cast<NdrProcedureDefinition>().Count();
-        }
+        public int GetCount() => m_Listview.Models.Count;
 
         private static string BuildTabTitle(string Name)
         {

@@ -1,34 +1,57 @@
 name: CI
 on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
 jobs:
   RPCInvestigator_Unit_Tests:
     runs-on: windows-latest
     steps:
-      # setup .NET using setup-dotnet action
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v3.0.3
-      - name: checkout code
-        uses: actions/checkout@v2
-      # Install MS debugging tools using hard-coded MSI (to-do: replace this)
-      #- name: Install MS Debugging tools
-      #  run: | 
-      #    powershell "Set-ExecutionPolicy -ExecutionPolicy Unrestricted"
-      #    powershell .github\scripts\environment.ps1
-      # Build project files (nuget restore is automatic here.)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the test project's Windows Desktop runtime
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          # Both projects target net7.0-windows. The hosted image lacks its runtime.
+          dotnet-version: '7.0.410'
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v1
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57  # v3
       - name: Setup NuGet
-        uses: nuget/setup-nuget@v1
-      - uses: actions/cache@v3
+        uses: NuGet/setup-nuget@fd55a6f3b34392fa83fde1454582407d8c714123  # v4.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
-      - name: Restore nuget packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+      - name: Restore NuGet packages
         run: nuget restore RpcInvestigator.sln
       - name: Build Solution
-        run: |
-          msbuild.exe RpcInvestigator.sln /nologo /nr:false /p:platform="Any CPU" /p:configuration="Release"
+        run: msbuild.exe RpcInvestigator.sln /nologo /nr:false /p:platform="Any CPU" /p:configuration="Release"
       - name: Test
         run: dotnet test --no-restore --verbosity normal
+      - name: Check the Windows distribution
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'RpcInvestigator-publish'
+          dotnet publish RpcInvestigator.csproj --no-restore --configuration Release --output $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $manifest = Get-Content (Join-Path $output 'RpcInvestigator.deps.json') -Raw | ConvertFrom-Json -AsHashtable
+          $files = (Get-ChildItem $output -File -Recurse).Name
+          $removed = '^(ObjectListView|FastColoredTextBox|GraphX|QuickGraph|QuikGraph)'
+          $unexpected = (@($manifest.libraries.Keys) + $files) -match $removed
+          if ($unexpected) { throw "Unexpected packages or files: $unexpected" }
+          $required = @(
+            'RpcInvestigator.exe', 'ICSharpCode.AvalonEdit.dll',
+            'licenses/Roslyn.rtf', 'licenses/Microsoft.Extensions.txt',
+            'licenses/Microsoft.Extensions.NOTICES.txt', 'licenses/Newtonsoft.Json.md'
+          )
+          foreach ($file in $required) {
+            if (!(Test-Path (Join-Path $output $file) -PathType Leaf)) { throw "Missing $file" }
+          }
+          foreach ($notice in 'LICENSE', 'licenses/AvalonEdit.txt', 'licenses/Dependencies.txt') {
+            $published = Join-Path $output $notice
+            if ((Get-FileHash $notice).Hash -ne (Get-FileHash $published).Hash) {
+              throw "Published notice differs from $notice"
+            }
+          }

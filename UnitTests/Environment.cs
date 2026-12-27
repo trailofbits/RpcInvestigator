@@ -27,20 +27,16 @@ namespace UnitTests
 
             try
             {
-                m_Settings = Settings.LoadDefault();
-                //
-                // TODO: This is hard-coded to match our github workflow action that installs
-                // the debugging tools from an MSI stored in Digital Ocean. This sucks.
-                //
-                m_Settings.m_DbghelpPath = "C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.22621.0\\x64\\dbghelp.dll";
-                m_Settings.m_SymbolPath = @"srv*c:\\symbols*https://msdl.microsoft.com/download/symbols";
+                // Discover the installed SDK without reading a developer's saved settings.
+                m_Settings = new Settings();
             }
             catch (Exception ex)
             {
                 Assert.Fail("Exception loading default settings: " + ex.Message);
             }
 
-            Assert.IsTrue(File.Exists(m_Settings.m_DbghelpPath));
+            Assert.IsTrue(File.Exists(m_Settings.m_DbghelpPath),
+                "Install the x64 Windows SDK or Debugging Tools for Windows to supply dbghelp.dll.");
 
             try
             {

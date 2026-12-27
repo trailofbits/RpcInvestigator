@@ -5,7 +5,6 @@
 // This source code is licensed in accordance with the terms specified in
 // the LICENSE file found in the root directory of this source tree.
 //
-using BrightIdeasSoftware;
 using NtApiDotNet;
 using System;
 using System.Collections.Generic;
@@ -30,30 +29,18 @@ namespace RpcInvestigator.Util
         // Further, this field list is reduced to only those observed as meaningful
         // for the Microsoft-Windows-RPC provider. Any other provider will probably
         // want other fields added, like EventId, Version, Provider, etc. To save
-        // space, they are removed here instead of keeping them without the [OLVColumn]
-        // attribute.
+        // space, those fields are omitted.
         //
-        [OLVColumn]
         public uint ProcessId { get; set; }
-        [OLVColumn]
         public long ProcessStartKey { get; set; }
-        [OLVColumn]
         public uint ThreadId { get; set; }
-        [OLVColumn]
         public Sid UserSid { get; set; }
-        [OLVColumn]
         public Guid ActivityId { get; set; }
-        [OLVColumn]
         public DateTime Timestamp { get; set; }
-        [OLVColumn]
         public string Level { get; set; }
-        [OLVColumn]
         public string Channel { get; set; }
-        [OLVColumn]
         public List<string> Keywords { get; set; }
-        [OLVColumn]
         public string Task { get; set; }
-        [OLVColumn]
         public string Opcode { get; set; }
         public Dictionary<string, string> UserDataProperties { get; set; }
 

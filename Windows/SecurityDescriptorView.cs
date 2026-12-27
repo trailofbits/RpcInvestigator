@@ -1,4 +1,6 @@
-﻿using BrightIdeasSoftware;
+﻿using RpcInvestigator.Windows.Controls;
+using System.Collections.Generic;
+using System.Linq;
 using RpcInvestigator.Util;
 using System;
 using System.Security.AccessControl;
@@ -11,23 +13,15 @@ namespace RpcInvestigator.Windows
     {
         private RichTextBox richTextBox1;
         private CheckedListBox checkedListBox1;
-        private FastObjectListView fastObjectListView1;
-        private OLVColumn olvColumn1;
-        private OLVColumn olvColumn2;
-        private OLVColumn olvColumn3;
-        private OLVColumn olvColumn4;
+        private DetailsList<AceView> entries;
         private Button button1;
 
-        public SecurityDescriptorView(
-
-        )
+        public SecurityDescriptorView()
         {
             InitializeComponent();
         }
 
-        public void AddRow(
-            Ace ace
-        )
+        private static AceView CreateRow(Ace ace)
         {
             AceView aceView = new AceView();
             aceView.Flags = ace.Flags;
@@ -35,7 +29,7 @@ namespace RpcInvestigator.Windows
             aceView.Mask = ace.Mask;
             aceView.Sid = ace.Sid.ToString() + " (" + ace.Sid.Name + ")";
 
-            fastObjectListView1.AddObject(aceView);
+            return aceView;
         }
 
         public void AddOwner(
@@ -56,12 +50,7 @@ namespace RpcInvestigator.Windows
             this.button1 = new System.Windows.Forms.Button();
             this.richTextBox1 = new System.Windows.Forms.RichTextBox();
             this.checkedListBox1 = new System.Windows.Forms.CheckedListBox();
-            this.fastObjectListView1 = new BrightIdeasSoftware.FastObjectListView();
-            this.olvColumn1 = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
-            this.olvColumn2 = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
-            this.olvColumn3 = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
-            this.olvColumn4 = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
-            ((System.ComponentModel.ISupportInitialize)(this.fastObjectListView1)).BeginInit();
+            this.entries = new DetailsList<AceView>("entries");
             this.SuspendLayout();
             // 
             // button1
@@ -103,110 +92,36 @@ namespace RpcInvestigator.Windows
             this.checkedListBox1.Size = new System.Drawing.Size(292, 89);
             this.checkedListBox1.TabIndex = 3;
             // 
-            // fastObjectListView1
-            // 
-            this.fastObjectListView1.AllColumns.Add(this.olvColumn1);
-            this.fastObjectListView1.AllColumns.Add(this.olvColumn2);
-            this.fastObjectListView1.AllColumns.Add(this.olvColumn3);
-            this.fastObjectListView1.AllColumns.Add(this.olvColumn4);
-            this.fastObjectListView1.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
-            | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
-            this.fastObjectListView1.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
-            this.olvColumn1,
-            this.olvColumn2,
-            this.olvColumn3,
-            this.olvColumn4});
-            this.fastObjectListView1.HideSelection = false;
-            this.fastObjectListView1.Location = new System.Drawing.Point(12, 12);
-            this.fastObjectListView1.Name = "fastObjectListView1";
-            this.fastObjectListView1.ShowGroups = false;
-            this.fastObjectListView1.Size = new System.Drawing.Size(602, 140);
-            this.fastObjectListView1.TabIndex = 4;
-            this.fastObjectListView1.UseCompatibleStateImageBehavior = false;
-            this.fastObjectListView1.View = System.Windows.Forms.View.Details;
-            this.fastObjectListView1.VirtualMode = true;
-            this.fastObjectListView1.SelectedIndexChanged += FastObjectListView1_SelectedIndexChanged;
-            // 
-            // olvColumn1
-            // 
-            this.olvColumn1.AspectName = "Sid";
-            this.olvColumn1.IsEditable = false;
-            this.olvColumn1.Text = "Sid";
-            this.olvColumn1.Width = 250;
-            // 
-            // olvColumn2
-            // 
-            this.olvColumn2.AspectName = "Mask";
-            this.olvColumn2.IsEditable = false;
-            this.olvColumn2.Text = "Mask";
-            this.olvColumn2.Width = 50;
-            // 
-            // olvColumn3
-            // 
-            this.olvColumn3.AspectName = "Type";
-            this.olvColumn3.IsEditable = false;
-            this.olvColumn3.Text = "Type";
-            this.olvColumn3.Width = 70;
-            // 
-            // olvColumn4
-            // 
-            this.olvColumn4.AspectName = "Flags";
-            this.olvColumn4.IsEditable = false;
-            this.olvColumn4.Text = "Flags";
-            this.olvColumn4.Width = 50;
-            // 
+            // entries
+            //
+            this.entries.Dock = DockStyle.None;
+            this.entries.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            this.entries.Location = new System.Drawing.Point(12, 12);
+            this.entries.Size = new System.Drawing.Size(602, 140);
+            this.entries.TabIndex = 4;
+            this.entries.MultiSelect = false;
+            this.entries.SelectionChanged += EntrySelectionChanged;
+            //
             // SecurityDescriptorView
             // 
             this.ClientSize = new System.Drawing.Size(626, 300);
-            this.Controls.Add(this.fastObjectListView1);
+            this.Controls.Add(this.entries);
             this.Controls.Add(this.checkedListBox1);
             this.Controls.Add(this.richTextBox1);
             this.Controls.Add(this.button1);
             this.Name = "SecurityDescriptorView";
             this.Text = "Security Descriptor";
-            ((System.ComponentModel.ISupportInitialize)(this.fastObjectListView1)).EndInit();
             this.ResumeLayout(false);
 
         }
 
-        private void FastObjectListView1_SelectedIndexChanged(object sender, EventArgs e)
+        private void EntrySelectionChanged(object sender, EventArgs e)
         {
-            FastObjectListView view = (FastObjectListView)sender;
-            if (view.SelectedIndex < 0)
+            uint mask = entries.SelectedModels.FirstOrDefault()?.Mask.Access ?? 0;
+            uint[] rights = { 1, 0x10000, 0x20000, 0x40000, 0x80000, 0x100000 };
+            for (int i = 0; i < rights.Length; i++)
             {
-                return;
-            }
-            var row = this.fastObjectListView1.Items[view.SelectedIndex];
-            var mask = Convert.ToInt32(row.SubItems[1].Text.ToString(), 16);
-
-            foreach (int i in this.checkedListBox1.CheckedIndices)
-            {
-                this.checkedListBox1.SetItemCheckState(i, CheckState.Unchecked);
-            }
-            if ((mask & 1) == 1)
-            {
-                this.checkedListBox1.SetItemCheckState(0, CheckState.Checked);
-            }
-            if ((mask & 0x10000) == 0x10000)
-            {
-                this.checkedListBox1.SetItemCheckState(1, CheckState.Checked);
-            }
-            if ((mask & 0x20000) == 0x20000)
-            {
-                this.checkedListBox1.SetItemCheckState(2, CheckState.Checked);
-            }
-            if ((mask & 0x40000) == 0x40000)
-            {
-                this.checkedListBox1.SetItemCheckState(3, CheckState.Checked);
-            }
-            if ((mask & 0x80000) == 0x80000)
-            {
-                this.checkedListBox1.SetItemCheckState(4, CheckState.Checked);
-            }
-            if ((mask & 0x100000) == 0x100000)
-            {
-                this.checkedListBox1.SetItemCheckState(5, CheckState.Checked);
+                checkedListBox1.SetItemChecked(i, (mask & rights[i]) != 0);
             }
         }
 
@@ -231,14 +146,16 @@ namespace RpcInvestigator.Windows
             {
                 return;
             }
+            var rows = new List<AceView>();
             foreach (var ace in descriptor.DiscretionaryAcl)
             {
                 var ntAce = SddlParser.GetAce(ace);
                 if (ntAce != null)
                 {
-                    AddRow(ntAce);
+                    rows.Add(CreateRow(ntAce));
                 }
             }
+            entries.SetRows(rows);
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -248,9 +165,9 @@ namespace RpcInvestigator.Windows
     }
     class AceView
     {
+        public string Sid { get; set; }
+        public AccessMask Mask { get; set; }
         public NtApiDotNet.AceType Type { get; set; }
         public NtApiDotNet.AceFlags Flags { get; set; }
-        public AccessMask Mask { get; set; }
-        public string Sid { get; set; }
     }
 }

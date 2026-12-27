@@ -7,12 +7,9 @@
 //
 using System;
 using System.Collections.Generic;
-using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using NtApiDotNet.Win32.Service;
-using BrightIdeasSoftware;
 using NtApiDotNet.Win32;
 using System.Diagnostics;
 
@@ -33,23 +30,6 @@ namespace RpcInvestigator
 
         private void Services_Shown(object sender, EventArgs e)
         {
-            servicesListview.BorderStyle = BorderStyle.FixedSingle;
-            servicesListview.Cursor = Cursors.Default;
-            servicesListview.Dock = DockStyle.Fill;
-            servicesListview.FullRowSelect = true;
-            servicesListview.GridLines = true;
-            servicesListview.MultiSelect = true;
-            servicesListview.HideSelection = false;
-            servicesListview.Location = new Point(0, 0);
-            servicesListview.Margin = new Padding(5);
-            servicesListview.Name = "selectedServicesListview";
-            servicesListview.UseAlternatingBackColors = true;
-            servicesListview.AlternateRowBackColor = Color.LightBlue;
-            servicesListview.View = View.Details;
-            servicesListview.VirtualMode = true;
-            servicesListview.Alignment = ListViewAlignment.Left;
-            servicesListview.ShowGroups = false;
-
             IEnumerable<Win32Service> services;
 
             try
@@ -71,33 +51,17 @@ namespace RpcInvestigator
                 return;
             }
 
-            Generator.GenerateColumns(servicesListview, typeof(Win32Service), true);
-            foreach (var column in servicesListview.AllColumns)
-            {
-                if (column.Name.ToLower() == "triggers" ||
-                    column.Name.ToLower() == "requiredprivileges" ||
-                    column.Name.ToLower() == "dependencies")
-                {
-                    column.IsVisible = false;
-                }
-                column.MaximumWidth = -1;
-            }
-
-            servicesListview.SetObjects(services);
-            servicesListview.RebuildColumns();
-            servicesListview.AutoResizeColumns();
+            servicesListview.SetRows(services);
         }
 
         private void goButton_Click(object sender, EventArgs e)
         {
-            if (servicesListview.SelectedObjects == null ||
-                servicesListview.SelectedObjects.Count == 0)
+            var selectedRows = servicesListview.SelectedModels.ToList();
+            if (selectedRows.Count == 0)
             {
                 return;
             }
 
-            var selectedRows = servicesListview.SelectedObjects.Cast<
-                Win32Service>().ToList();
             foreach (var row in selectedRows)
             {
                 try

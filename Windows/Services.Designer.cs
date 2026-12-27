@@ -1,4 +1,7 @@
-﻿namespace RpcInvestigator
+﻿using NtApiDotNet.Win32;
+using RpcInvestigator.Windows.Controls;
+
+namespace RpcInvestigator
 {
     partial class Services
     {
@@ -30,7 +33,9 @@
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Services));
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
-            this.servicesListview = new BrightIdeasSoftware.FastObjectListView();
+            this.servicesListview = new DetailsList<Win32Service>("selectedServicesListview",
+                nameof(Win32Service.Triggers), nameof(Win32Service.RequiredPrivileges),
+                nameof(Win32Service.Dependencies));
             this.selectAllButton = new System.Windows.Forms.Button();
             this.goButton = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
@@ -61,17 +66,9 @@
             // 
             // servicesListview
             // 
-            this.servicesListview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.servicesListview.GridLines = true;
-            this.servicesListview.HideSelection = false;
             this.servicesListview.Location = new System.Drawing.Point(0, 0);
-            this.servicesListview.Name = "servicesListview";
-            this.servicesListview.ShowGroups = false;
             this.servicesListview.Size = new System.Drawing.Size(1371, 749);
             this.servicesListview.TabIndex = 0;
-            this.servicesListview.UseCompatibleStateImageBehavior = false;
-            this.servicesListview.View = System.Windows.Forms.View.Details;
-            this.servicesListview.VirtualMode = true;
             // 
             // selectAllButton
             // 
@@ -116,7 +113,7 @@
         #endregion
 
         private System.Windows.Forms.SplitContainer splitContainer1;
-        private BrightIdeasSoftware.FastObjectListView servicesListview;
+        private DetailsList<Win32Service> servicesListview;
         private System.Windows.Forms.Button goButton;
         private System.Windows.Forms.Button selectAllButton;
     }
