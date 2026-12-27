@@ -31,6 +31,7 @@ namespace RpcInvestigator
             m_Listview = new DetailsList<RpcAlpcServer>("RpcAlpcServerListview",
                 nameof(RpcAlpcServer.SecurityDescriptor));
             m_Listview.Columns.Remove(nameof(RpcAlpcServer.Endpoints));
+            m_Listview.EnableSearch();
             m_Listview.RowActivated += row =>
                 m_TabManager.LoadRpcEndpointsTab(row.Name, row.Endpoints.ToList(), row.Name);
             m_Listview.AddAction("Open in Library", ContextMenuOpenAlpcServerInLibrary);

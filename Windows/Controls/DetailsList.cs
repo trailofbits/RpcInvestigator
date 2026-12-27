@@ -106,6 +106,12 @@ namespace RpcInvestigator.Windows.Controls
         internal bool SelectModel(Predicate<T> match)
         {
             int index = view.FindIndex(match);
+            // A link from another tab can target an item hidden by a search.
+            if (index < 0 && keyword.Length > 0 && source.Any(item => match(item)))
+            {
+                Search("");
+                index = view.FindIndex(match);
+            }
             if (index < 0)
             {
                 return false;

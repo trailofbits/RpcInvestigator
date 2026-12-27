@@ -82,7 +82,11 @@ namespace UnitTests
                 grid.Search("bEtA");
                 Assert.AreEqual(1, grid.RowCount);
                 Assert.AreEqual("Beta", grid[nameof(Sample.Name), 0].Value);
-                Assert.IsFalse(grid.SelectModel(item => item == first));
+                Assert.IsFalse(grid.SelectModel(item => item.Name == "Missing"));
+                Assert.AreEqual(1, grid.RowCount);
+                Assert.IsTrue(grid.SelectModel(item => item == first));
+                Assert.AreSame(first, grid.SelectedModels.Single());
+                Assert.AreEqual(2, grid.RowCount);
                 grid.Search("absent");
                 Assert.AreEqual(0, grid.RowCount);
                 grid.Search("");
