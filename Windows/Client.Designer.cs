@@ -50,7 +50,7 @@
             this.codeTabPage = new System.Windows.Forms.TabPage();
             this.rightTableLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
             this.resetButton = new System.Windows.Forms.Button();
-            this.rpcClientSourceCode = new FastColoredTextBoxNS.FastColoredTextBox();
+            this.rpcClientSourceCode = new Windows.Controls.SourceEditor();
             this.runButton = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.mainSplitContainer)).BeginInit();
             this.mainSplitContainer.Panel1.SuspendLayout();
@@ -62,7 +62,6 @@
             this.workbenchTabControl.SuspendLayout();
             this.codeTabPage.SuspendLayout();
             this.rightTableLayoutPanel.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.rpcClientSourceCode)).BeginInit();
             this.SuspendLayout();
             // 
             // mainSplitContainer
@@ -283,44 +282,12 @@
             // 
             // rpcClientSourceCode
             // 
-            this.rpcClientSourceCode.AutoCompleteBracketsList = new char[] {
-        '(',
-        ')',
-        '{',
-        '}',
-        '[',
-        ']',
-        '\"',
-        '\"',
-        '\'',
-        '\''};
-            this.rpcClientSourceCode.AutoIndentCharsPatterns = "\r\n^\\s*[\\w\\.]+(\\s\\w+)?\\s*(?<range>=)\\s*(?<range>[^;]+);\r\n^\\s*(case|default)\\s*[^:]" +
-    "*(?<range>:)\\s*(?<range>[^;]+);\r\n";
-            this.rpcClientSourceCode.AutoScrollMinSize = new System.Drawing.Size(31, 18);
-            this.rpcClientSourceCode.AutoSize = true;
-            this.rpcClientSourceCode.BackBrush = null;
-            this.rpcClientSourceCode.BracketsHighlightStrategy = FastColoredTextBoxNS.BracketsHighlightStrategy.Strategy2;
-            this.rpcClientSourceCode.CharHeight = 18;
-            this.rpcClientSourceCode.CharWidth = 10;
             this.rightTableLayoutPanel.SetColumnSpan(this.rpcClientSourceCode, 3);
-            this.rpcClientSourceCode.Cursor = System.Windows.Forms.Cursors.IBeam;
-            this.rpcClientSourceCode.DisabledColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(180)))), ((int)(((byte)(180)))), ((int)(((byte)(180)))));
             this.rpcClientSourceCode.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.rpcClientSourceCode.Font = new System.Drawing.Font("Courier New", 9.75F);
-            this.rpcClientSourceCode.IsReplaceMode = false;
-            this.rpcClientSourceCode.Language = FastColoredTextBoxNS.Language.CSharp;
-            this.rpcClientSourceCode.LeftBracket = '(';
-            this.rpcClientSourceCode.LeftBracket2 = '{';
             this.rpcClientSourceCode.Location = new System.Drawing.Point(3, 3);
             this.rpcClientSourceCode.Name = "rpcClientSourceCode";
-            this.rpcClientSourceCode.Paddings = new System.Windows.Forms.Padding(0);
-            this.rpcClientSourceCode.RightBracket = ')';
-            this.rpcClientSourceCode.RightBracket2 = '}';
-            this.rpcClientSourceCode.SelectionColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(255)))));
-            this.rpcClientSourceCode.ServiceColors = ((FastColoredTextBoxNS.ServiceColors)(resources.GetObject("rpcClientSourceCode.ServiceColors")));
             this.rpcClientSourceCode.Size = new System.Drawing.Size(1171, 668);
             this.rpcClientSourceCode.TabIndex = 1;
-            this.rpcClientSourceCode.Zoom = 100;
             // 
             // runButton
             // 
@@ -356,7 +323,6 @@
             this.codeTabPage.ResumeLayout(false);
             this.rightTableLayoutPanel.ResumeLayout(false);
             this.rightTableLayoutPanel.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.rpcClientSourceCode)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -374,7 +340,7 @@
         private System.Windows.Forms.TabPage codeTabPage;
         private System.Windows.Forms.TableLayoutPanel rightTableLayoutPanel;
         private System.Windows.Forms.Button resetButton;
-        private FastColoredTextBoxNS.FastColoredTextBox rpcClientSourceCode;
+        private Windows.Controls.SourceEditor rpcClientSourceCode;
         private System.Windows.Forms.Button runButton;
         private System.Windows.Forms.Button connectButton;
         private System.Windows.Forms.TextBox protocolValue;
