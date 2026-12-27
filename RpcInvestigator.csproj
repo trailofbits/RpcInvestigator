@@ -62,12 +62,10 @@
 		<Content Include="tob.ico" />
 	</ItemGroup>
 	<ItemGroup>
-	  <PackageReference Include="GraphX" Version="3.0.0" />
 	  <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
 	  <PackageReference Include="NtApiDotNet" Version="1.1.33" />
 	  <PackageReference Include="ObjectListView.Repack.NET6Plus" Version="2.9.4" />
 	  <PackageReference Include="protobuf-net" Version="3.2.16" />
-	  <PackageReference Include="QuikGraph" Version="2.5.0" />
 	</ItemGroup>
 	<ItemGroup>
 		<Compile Update="Properties\Settings.Designer.cs">

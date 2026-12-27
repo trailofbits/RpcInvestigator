@@ -55,7 +55,7 @@ namespace RpcInvestigator.Windows
             m_Listview = new SnifferListview(Callbacks, Settings);
             m_Listview.BuildColumns();
             tableLayoutPanel1.Controls.Add(m_Listview, 0, 1);
-            m_Graph = new SnifferGraph(elementHost1, Library, Callbacks);
+            m_Graph = new SnifferGraph(graphPanel, Library, Callbacks);
             startButton.Tag = StartButtonState.None;
             m_RefreshTimer = new System.Windows.Forms.Timer();
             m_RefreshTimer.Tick += RefreshTimer_Tick;
@@ -339,12 +339,12 @@ namespace RpcInvestigator.Windows
             if (nodeViewButton.Checked)
             {
                 m_Listview.Visible = false;
-                elementHost1.Visible = true;
+                graphPanel.Visible = true;
                 m_Graph.ToggleVisibility(true);
             }
             else
             {
-                elementHost1.Visible = false;
+                graphPanel.Visible = false;
                 m_Listview.Visible = true;
                 m_Graph.ToggleVisibility(false);
             }
