@@ -1,0 +1,15 @@
+ObjectListView.Repack.NET6Plus 2.9.4
+ObjectListView2022NET.dll
+Copyright 2006-2016 Bright Ideas Software
+
+The package metadata points to the GNU General Public License, version 3.
+See ObjectListView.COPYING for that license.
+
+Package
+https://www.nuget.org/packages/ObjectListView.Repack.NET6Plus/2.9.4
+
+Upstream project
+https://github.com/nasisakk/ObjectListViewRepack
+
+License text
+https://github.com/nasisakk/ObjectListViewRepack/blob/7203c498fd8164fcb436529a38014bf82ab28c88/cs/trunk/COPYING

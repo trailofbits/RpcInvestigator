@@ -22,6 +22,10 @@
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 	</PropertyGroup>
 	<ItemGroup>
+	  <None Update="LICENSE;licenses/ObjectListView.txt;licenses/ObjectListView.COPYING"
+	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+	<ItemGroup>
 		<PackageReference Include="FastColoredTextBox.Net5" Version="2.16.26" />
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.6.0-1.final" />
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.0-preview.2.23128.3" />
