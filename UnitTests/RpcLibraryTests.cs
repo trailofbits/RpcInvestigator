@@ -37,13 +37,20 @@ namespace UnitTests
             Task.Run(() => env.m_Library.Refresh(
                 env.m_Settings, null, null, null, s_MaxServers)).Wait();
             Assert.IsTrue(env.m_Library.GetServerCount() > 0);
-            try
+            var saved = env.m_Library.GetAllServers();
+            env.m_Library.Save();
+            env.m_Library.Clear();
+            env.m_Library.Load();
+            Assert.AreEqual(saved.Count, env.m_Library.GetServerCount());
+            foreach (var expected in saved)
             {
-                env.m_Library.Save();
-            }
-            catch (Exception ex)
-            {
-                Assert.Fail("Save threw an exception: " + ex.Message);
+                var actual = env.m_Library.Get(expected.InterfaceId, expected.InterfaceVersion);
+                Assert.IsNotNull(actual);
+                Assert.AreEqual(expected.InterfaceId, actual.InterfaceId);
+                Assert.AreEqual(expected.InterfaceVersion, actual.InterfaceVersion);
+                Assert.AreEqual(expected.FilePath, actual.FilePath);
+                CollectionAssert.AreEqual(expected.Procedures.Select(p => p.Name).ToArray(),
+                    actual.Procedures.Select(p => p.Name).ToArray());
             }
         }
 
