@@ -23,8 +23,6 @@ jobs:
         run: dotnet restore RpcInvestigator.sln
       - name: Build solution
         run: dotnet build RpcInvestigator.sln --no-restore --configuration Release
-      - name: Test
-        run: dotnet test RpcInvestigator.sln --no-build --configuration Release --verbosity normal
       - name: Check the Windows distribution
         shell: pwsh
         run: |
@@ -71,3 +69,5 @@ jobs:
             if (!$app.HasExited) { $app.Kill() }
             $app.Dispose()
           }
+      - name: Test
+        run: dotnet test RpcInvestigator.sln --no-build --configuration Release --verbosity normal
