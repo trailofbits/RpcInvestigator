@@ -23,13 +23,22 @@
 	</PropertyGroup>
 	<ItemGroup>
 	  <InternalsVisibleTo Include="UnitTests" />
-	  <None Update="LICENSE;licenses/AvalonEdit.txt"
+	  <None Update="LICENSE;licenses/*.txt"
+	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	  <!-- Use the notices from the restored packages so they follow version updates. -->
+	  <None Include="$(PkgMicrosoft_CodeAnalysis_CSharp)/ThirdPartyNotices.rtf" Link="licenses/Roslyn.rtf"
+	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	  <None Include="$(PkgMicrosoft_Extensions_Logging)/LICENSE.TXT" Link="licenses/Microsoft.Extensions.txt"
+	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	  <None Include="$(PkgMicrosoft_Extensions_Logging)/THIRD-PARTY-NOTICES.TXT" Link="licenses/Microsoft.Extensions.NOTICES.txt"
+	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	  <None Include="$(PkgNewtonsoft_Json)/LICENSE.md" Link="licenses/Newtonsoft.Json.md"
 	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="AvalonEdit" Version="6.3.1.120" />
-		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.6.0-1.final" />
-		<PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.0-preview.2.23128.3" />
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.6.0-1.final" GeneratePathProperty="true" />
+		<PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.0-preview.2.23128.3" GeneratePathProperty="true" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Compile Remove="docs\**" />
@@ -62,7 +71,7 @@
 		<Content Include="tob.ico" />
 	</ItemGroup>
 	<ItemGroup>
-	  <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+	  <PackageReference Include="Newtonsoft.Json" Version="13.0.3" GeneratePathProperty="true" />
 	  <PackageReference Include="NtApiDotNet" Version="1.1.33" />
 	  <PackageReference Include="protobuf-net" Version="3.2.16" />
 	</ItemGroup>

@@ -1,0 +1,21 @@
+Third-party software included in RpcInvestigator
+
+AvalonEdit carries the MIT license in AvalonEdit.txt.
+
+Microsoft.CodeAnalysis and Microsoft.CodeAnalysis.CSharp share the MIT
+notice in Roslyn.rtf. The Microsoft.Extensions libraries share the MIT
+license in Microsoft.Extensions.txt and the accompanying notices in
+Microsoft.Extensions.NOTICES.txt.
+
+Newtonsoft.Json carries the MIT license in Newtonsoft.Json.md.
+
+The following libraries use the Apache License, Version 2.0. A copy of
+the license is included in LICENSE beside RpcInvestigator.exe.
+
+NtApiDotNet
+Copyright © Google LLC. 2016-2021
+https://github.com/googleprojectzero/sandbox-attacksurface-analysis-tools/blob/0cc62088c895c5f285fdcd58ebcb9604d0d2aec7/LICENSE.txt
+
+protobuf-net and protobuf-net.Core
+This .NET implementation is Copyright 2008 onwards Marc Gravell
+https://github.com/protobuf-net/protobuf-net/blob/d356b833f62115b5f2848dfbd6c622b768b747df/Licence.txt

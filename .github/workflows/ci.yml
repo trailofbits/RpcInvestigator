@@ -41,10 +41,15 @@ jobs:
           $removed = '^(ObjectListView|FastColoredTextBox|GraphX|QuickGraph|QuikGraph)'
           $unexpected = (@($manifest.libraries.Keys) + $files) -match $removed
           if ($unexpected) { throw "Unexpected packages or files: $unexpected" }
-          foreach ($file in 'RpcInvestigator.exe', 'ICSharpCode.AvalonEdit.dll') {
+          $required = @(
+            'RpcInvestigator.exe', 'ICSharpCode.AvalonEdit.dll',
+            'licenses/Roslyn.rtf', 'licenses/Microsoft.Extensions.txt',
+            'licenses/Microsoft.Extensions.NOTICES.txt', 'licenses/Newtonsoft.Json.md'
+          )
+          foreach ($file in $required) {
             if (!(Test-Path (Join-Path $output $file) -PathType Leaf)) { throw "Missing $file" }
           }
-          foreach ($notice in 'LICENSE', 'licenses/AvalonEdit.txt') {
+          foreach ($notice in 'LICENSE', 'licenses/AvalonEdit.txt', 'licenses/Dependencies.txt') {
             $published = Join-Path $output $notice
             if ((Get-FileHash $notice).Hash -ne (Get-FileHash $published).Hash) {
               throw "Published notice differs from $notice"
