@@ -5,14 +5,13 @@
 // This source code is licensed in accordance with the terms specified in
 // the LICENSE file found in the root directory of this source tree.
 //
-using BrightIdeasSoftware;
+using RpcInvestigator.Windows.Controls;
 using NtApiDotNet;
 using NtApiDotNet.Win32;
 using RpcInvestigator.TabPages;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -23,63 +22,17 @@ namespace RpcInvestigator
 
     public class RpcServerList : TabPage
     {
-        public FastObjectListView m_Listview;
+        private readonly DetailsList<RpcServer> m_Listview;
         private TabManager m_Manager;
 
         public RpcServerList(TabManager Manager)
         {
             m_Manager = Manager;
-            m_Listview = new FastObjectListView();
-            Random random = new Random();
-            string rand = random.Next().ToString();
-            m_Listview.OwnerDraw = true;
-            m_Listview.BorderStyle = BorderStyle.FixedSingle;
-            m_Listview.CellEditUseWholeCell = false;
-            m_Listview.Cursor = Cursors.Default;
-            m_Listview.Dock = DockStyle.Fill;
-            m_Listview.FullRowSelect = true;
-            m_Listview.GridLines = true;
-            m_Listview.HideSelection = false;
-            m_Listview.Location = new Point(0, 0);
-            m_Listview.Margin = new Padding(5);
-            m_Listview.Name = "RpcServerListview" + rand;
-            m_Listview.UseAlternatingBackColors = true;
-            m_Listview.AlternateRowBackColor = Color.LightBlue;
-            m_Listview.UseCompatibleStateImageBehavior = false;
-            m_Listview.View = View.Details;
-            m_Listview.VirtualMode = true;
-            m_Listview.ShowGroups = false;
-            m_Listview.Alignment = ListViewAlignment.Left;
-            Generator.GenerateColumns(m_Listview, typeof(RpcServer), true);
-            foreach (var column in m_Listview.AllColumns)
-            {
-                if (column.Name.ToLower() == "procedures" ||
-                    column.Name.ToLower() == "complextypes" ||
-                    column.Name.ToLower() == "name" ||
-                    column.Name.ToLower() == "offset" ||
-                    column.Name.ToLower() == "endpoints")
-                {
-                    column.IsVisible = false;
-                }
-                column.MaximumWidth = -1;
-            }
-
-            //
-            // When a listview row is double-clicked, a new tab will open with procedures
-            // for the selected interface on the given RPC server. When a row is right-clicked,
-            // a context menu shows.
-            //
-            m_Listview.DoubleClick += new EventHandler((object obj, EventArgs e2) =>
-            {
-                if (m_Listview.SelectedObjects == null ||
-                    m_Listview.SelectedObjects.Count == 0)
-                {
-                    return;
-                }
-                var selectedRow = m_Listview.SelectedObjects.Cast<RpcServer>().ToList()[0];
-                m_Manager.LoadRpcProceduresTab(selectedRow.Name, selectedRow.Procedures.ToList());
-            });
-            m_Listview.CellRightClick += RightClickHandler;
+            m_Listview = new DetailsList<RpcServer>("RpcServerListview",
+                nameof(RpcServer.Procedures), nameof(RpcServer.ComplexTypes),
+                nameof(RpcServer.Name), nameof(RpcServer.Offset), nameof(RpcServer.Endpoints));
+            m_Listview.RowActivated += row => m_Manager.LoadRpcProceduresTab(row.Name, row.Procedures.ToList());
+            m_Listview.AddAction("New Client", ContextMenuNewClient);
             Controls.Add(m_Listview);
         }
 
@@ -123,10 +76,7 @@ namespace RpcInvestigator
 
                     if (allservers.Count > 0)
                     {
-                        m_Listview.ClearObjects();
-                        m_Listview.SetObjects(allservers);
-                        m_Listview.RebuildColumns();
-                        m_Listview.AutoResizeColumns();
+                        m_Listview.SetRows(allservers);
 
                         //
                         // Cache any new RPC servers from this binary.
@@ -148,52 +98,12 @@ namespace RpcInvestigator
             }
         }
 
-        public int GetCount()
+        public int GetCount() => m_Listview.Models.Count;
+
+        public List<RpcServer> GetAll() => m_Listview.Models.ToList();
+
+        private void ContextMenuNewClient(RpcServer server)
         {
-            if (m_Listview.Objects == null)
-            {
-                return 0;
-            }
-            return m_Listview.Objects.Cast<RpcServer>().Count();
-        }
-
-        public List<RpcServer> GetAll()
-        {
-            if (m_Listview.Objects == null)
-            {
-                return new List<RpcServer>();
-            }
-            return m_Listview.Objects.Cast<RpcServer>().ToList();
-        }
-
-        private
-        void
-        RightClickHandler(
-            object Obj,
-            CellRightClickEventArgs Args
-            )
-        {
-            TabPages.ContextMenu.BuildRightClickMenu(Args, new List<ToolStripMenuItem>{
-                new ToolStripMenuItem("New Client", null, ContextMenuNewClient),
-            });
-        }
-
-        private void ContextMenuNewClient(object Sender, EventArgs Args)
-        {
-            object tag = ((ToolStripMenuItem)Sender).Tag;
-            if (tag == null)
-            {
-                return;
-            }
-
-            var args = (CellRightClickEventArgs)tag;
-
-            //
-            // RpcServer type comes from parsing RPC server information out of a
-            // binary (such as a DLL), so we have to scan for an ALPC port hosting
-            // the interface using the RPC endpoint mapper.
-            //
-            var server = args.Model as RpcServer;
             var id = server.InterfaceId;
             var version = server.InterfaceVersion;
             var endpoint = RpcAlpcServerList.FindEndpoint(id, version);

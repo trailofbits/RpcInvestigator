@@ -53,7 +53,6 @@ namespace RpcInvestigator.Windows
             InitializeComponent();
             m_TaskCompletedEvent = new AutoResetEvent(false);
             m_Listview = new SnifferListview(Callbacks, Settings);
-            m_Listview.BuildColumns();
             tableLayoutPanel1.Controls.Add(m_Listview, 0, 1);
             m_Graph = new SnifferGraph(graphPanel, Library, Callbacks);
             startButton.Tag = StartButtonState.None;
@@ -317,7 +316,7 @@ namespace RpcInvestigator.Windows
                 events.Add(evt);
             }
 
-            m_Listview.Update(events);
+            m_Listview.Append(events);
             m_Graph.Update(events);
             m_RefreshTimer.Start();
         }

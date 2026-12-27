@@ -11,8 +11,8 @@ using System.Linq;
 using NtApiDotNet.Win32;
 using NtApiDotNet;
 using System.Windows.Forms;
-using BrightIdeasSoftware;
-using System.Drawing;
+using RpcInvestigator.Windows;
+using RpcInvestigator.Windows.Controls;
 using System.Diagnostics;
 using RpcInvestigator.TabPages;
 
@@ -22,124 +22,26 @@ namespace RpcInvestigator
 
     public class RpcAlpcServerList : TabPage
     {
-        public FastObjectListView m_Listview;
+        private readonly DetailsList<RpcAlpcServer> m_Listview;
         private TabManager m_TabManager;
 
         public RpcAlpcServerList(TabManager Manager)
         {
             m_TabManager = Manager;
-            m_Listview = new FastObjectListView();
-            Random random = new Random();
-            string rand = random.Next().ToString();
-            m_Listview.OwnerDraw = true;
-            m_Listview.BorderStyle = BorderStyle.FixedSingle;
-            m_Listview.CellEditUseWholeCell = false;
-            m_Listview.Cursor = Cursors.Default;
-            m_Listview.Dock = DockStyle.Fill;
-            m_Listview.FullRowSelect = true;
-            m_Listview.GridLines = true;
-            m_Listview.HideSelection = false;
-            m_Listview.Location = new Point(0, 0);
-            m_Listview.Margin = new Padding(5);
-            m_Listview.Name = "RpcAlpcServerListview" + rand;
-            m_Listview.UseAlternatingBackColors = true;
-            m_Listview.AlternateRowBackColor = Color.LightBlue;
-            m_Listview.UseCompatibleStateImageBehavior = false;
-            m_Listview.View = View.Details;
-            m_Listview.VirtualMode = true;
-            m_Listview.ShowGroups = false;
-            m_Listview.UseFiltering = true;
-            m_Listview.Alignment = ListViewAlignment.Left;
-            Generator.GenerateColumns(m_Listview, typeof(RpcAlpcServer), true);
-            foreach (var column in m_Listview.AllColumns)
-            {
-                if (column.Name.ToLower() == "endpoints" ||
-                    column.Name.ToLower() == "securitydescriptor")
-                {
-                    column.IsVisible = false;
-                }
-                if (column.Name.ToLower() == "securitydescriptor")
-                {
-                    column.AspectGetter = delegate (object Row)
-                    {
-                        if (Row == null)
-                        {
-                            return "";
-                        }
-                        var server = Row as RpcAlpcServer;
-                        if (server.SecurityDescriptor == null)
-                        {
-                            return "";
-                        }
-                        return server.SecurityDescriptor.ToString();
-                    };
-                }
-                column.MaximumWidth = -1;
-            }
-
-            //
-            // When a listview row is double-clicked, a new tab will open with endpoints
-            // for the selected RPC server. Right-click shows context menu.
-            //
-            m_Listview.DoubleClick += new EventHandler((object obj, EventArgs e2) =>
-            {
-                if (m_Listview.SelectedObjects == null ||
-                    m_Listview.SelectedObjects.Count == 0)
-                {
-                    return;
-                }
-                var selectedRow = m_Listview.SelectedObjects.Cast<RpcAlpcServer>().ToList()[0];
-                m_TabManager.LoadRpcEndpointsTab(
-                    selectedRow.Name, selectedRow.Endpoints.ToList(), selectedRow.Name);
-            });
-            m_Listview.CellRightClick += RightClickHandler;
-            m_Listview.ColumnRightClick += ColumnRightClickOverride;
+            m_Listview = new DetailsList<RpcAlpcServer>("RpcAlpcServerListview",
+                nameof(RpcAlpcServer.SecurityDescriptor));
+            m_Listview.Columns.Remove(nameof(RpcAlpcServer.Endpoints));
+            m_Listview.RowActivated += row =>
+                m_TabManager.LoadRpcEndpointsTab(row.Name, row.Endpoints.ToList(), row.Name);
+            m_Listview.AddAction("Open in Library", ContextMenuOpenAlpcServerInLibrary);
+            m_Listview.AddAction("View Security Descriptor", ViewSecurityDescriptor);
+            m_Listview.AddAction("View Procedures", ContextMenuViewProcedures);
             Controls.Add(m_Listview);
         }
 
-        private void ColumnRightClickOverride(object sender, ColumnClickEventArgs e)
-        {
-            //
-            // Some of the columns we hide by default should never be shown,
-            // either because they contain binary data or lists of binary data.
-            // Such information is not easy to disable in the listview, so we'll
-            // strip those columns from the column selector context menu.
-            //
-            var args = (ColumnRightClickEventArgs)e;
-            var list = new List<ToolStripItem>();
-            foreach (var item in args.MenuStrip.Items)
-            {
-                if (item.GetType() == typeof(ToolStripMenuItem))
-                {
-                    var toolstripItem = item as ToolStripMenuItem;
-                    if (toolstripItem.Text.ToLower() == "endpoints")
-                    {
-                        continue;
-                    }
-                }
-                list.Add((ToolStripItem)item);
-            }
-            args.MenuStrip.Items.Clear();
-            args.MenuStrip.Items.AddRange(list.ToArray());
-        }
+        public int GetCount() => m_Listview.Models.Count;
 
-        public int GetCount()
-        {
-            if (m_Listview.Objects == null)
-            {
-                return 0;
-            }
-            return m_Listview.Objects.Cast<RpcAlpcServer>().Count();
-        }
-
-        public List<RpcAlpcServer> GetAll()
-        {
-            if (m_Listview.Objects == null)
-            {
-                return new List<RpcAlpcServer>();
-            }
-            return m_Listview.Objects.Cast<RpcAlpcServer>().ToList();
-        }
+        public List<RpcAlpcServer> GetAll() => m_Listview.Models.ToList();
 
         public void Build()
         {
@@ -164,11 +66,7 @@ namespace RpcInvestigator
                         Trace(TraceLoggerType.RpcAlpcServerList,
                             TraceEventType.Information,
                             "Retrieved " + servers.Count() + " RPC ALPC servers.");
-                        m_Listview.ClearObjects();
-                        m_Listview.SetObjects(servers);
-                        m_Listview.AutoResizeColumns();
-                        m_Listview.RebuildColumns();
-                        m_Listview.Refresh();
+                        m_Listview.SetRows(servers);
                     }
                 }
             }
@@ -220,41 +118,26 @@ namespace RpcInvestigator
             return match;
         }
 
-        private
-        void
-        RightClickHandler(
-            object Obj,
-            CellRightClickEventArgs Args
-            )
+        private static void ViewSecurityDescriptor(RpcAlpcServer server)
         {
-            TabPages.ContextMenu.BuildRightClickMenu(Args, new List<ToolStripMenuItem>{
-                new ToolStripMenuItem("Open in Library", null, ContextMenuOpenAlpcServerInLibrary),
-                new ToolStripMenuItem("View Security Descriptor", null, TabPages.ContextMenu.ContextMenuViewSecurityDescriptor),
-                new ToolStripMenuItem("View Procedures", null, ContextMenuViewProcedures),
-            });
-        }
-
-        private void ContextMenuViewProcedures(object Sender, EventArgs Args)
-        {
-            object tag = ((ToolStripMenuItem)Sender).Tag;
-            if (tag == null)
+            if (server.SecurityDescriptor == null)
             {
+                MessageBox.Show("No security descriptor is available.");
                 return;
             }
-            var args = (CellRightClickEventArgs)tag;
-            var server = args.Model as RpcAlpcServer;
+            var sdView = new SecurityDescriptorView();
+            sdView.BuildSdView(server.SecurityDescriptor.ToString());
+            sdView.Show();
+        }
+
+        private void ContextMenuViewProcedures(RpcAlpcServer server)
+        {
             _ = m_TabManager.LoadRpcLibraryProceduresTab(new RpcLibraryFilter{
                 FilterType = RpcLibraryFilterType.FilterByKeyword,
                 Keyword = server.Name });
         }
 
-        private
-        async
-        void
-        ContextMenuOpenAlpcServerInLibrary(
-            object Sender,
-            EventArgs Args
-            )
+        private async void ContextMenuOpenAlpcServerInLibrary(RpcAlpcServer alpcServer)
         {
             if (m_TabManager.IsLibraryEmpty())
             {
@@ -262,13 +145,6 @@ namespace RpcInvestigator
                     "item under the Library menu to regenerate it.");
                 return;
             }
-            object tag = ((ToolStripMenuItem)Sender).Tag;
-            if (tag == null)
-            {
-                return;
-            }
-            var args = (CellRightClickEventArgs)tag;
-            var alpcServer = args.Model as RpcAlpcServer;
             var filter = new RpcLibraryFilter
             {
                 FilterType = RpcLibraryFilterType.FilterByKeyword,

@@ -23,7 +23,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 	  <InternalsVisibleTo Include="UnitTests" />
-	  <None Update="LICENSE;licenses/AvalonEdit.txt;licenses/ObjectListView.txt;licenses/ObjectListView.COPYING"
+	  <None Update="LICENSE;licenses/AvalonEdit.txt"
 	        CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 	<ItemGroup>
@@ -64,7 +64,6 @@
 	<ItemGroup>
 	  <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
 	  <PackageReference Include="NtApiDotNet" Version="1.1.33" />
-	  <PackageReference Include="ObjectListView.Repack.NET6Plus" Version="2.9.4" />
 	  <PackageReference Include="protobuf-net" Version="3.2.16" />
 	</ItemGroup>
 	<ItemGroup>
@@ -89,9 +88,7 @@
 		<Compile Update="Util\EtwRealTimeTrace.cs" />
 		<Compile Update="Util\MarshalHelper.cs" />
 		<Compile Update="Util\ML.cs" />
-		<Compile Update="Util\ReflectionHelper.cs" />
 		<Compile Update="Util\SddlParser.cs" />
-		<Compile Update="Util\TextRenderer.cs" />
 		<Compile Update="Windows\Client.cs">
 			<SubType>Form</SubType>
 		</Compile>

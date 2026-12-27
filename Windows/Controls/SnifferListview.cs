@@ -5,361 +5,286 @@
 // This source code is licensed in accordance with the terms specified in
 // the LICENSE file found in the root directory of this source tree.
 //
-using BrightIdeasSoftware;
+using RpcInvestigator.Util;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Drawing;
-using RpcInvestigator.Util;
-using System.Windows.Forms;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
-using System.Reflection;
-using RpcInvestigator.TabPages;
+using System.Linq;
+using System.Windows.Forms;
 
 namespace RpcInvestigator.Windows.Controls
 {
-
-    internal class SnifferListview : FastObjectListView
+    internal sealed class SnifferListview : DataGridView
     {
-        private List<string> m_ChosenColumns;
-        private readonly SnifferCallbackTable m_Callbacks;
-        private Settings m_Settings;
+        private readonly SnifferCallbackTable callbacks;
+        private readonly Settings settings;
+        private readonly EventRows data = new();
+        private List<string> chosenColumns;
 
-        public SnifferListview(
-            SnifferCallbackTable Callbacks,
-            Settings Settings
-            )
+        public SnifferListview(SnifferCallbackTable callbacks, Settings settings)
         {
-            m_Settings = Settings;
-            m_Callbacks = Callbacks;
-            DoubleBuffered = true;
-            Visible = false;
-            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            CellEditUseWholeCell = false;
-            Dock = System.Windows.Forms.DockStyle.Fill;
-            FullRowSelect = true;
-            GridLines = true;
-            HideSelection = false;
-            Location = new System.Drawing.Point(6, 130);
-            Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.callbacks = callbacks;
+            this.settings = settings;
             Name = "snifferListview";
-            ShowGroups = false;
-            Size = new System.Drawing.Size(2940, 1336);
-            TabIndex = 0;
-            UseAlternatingBackColors = true;
-            View = View.Details;
-            AlternateRowBackColor = Color.LightBlue;
-            UseCompatibleStateImageBehavior = false;
+            Dock = DockStyle.Fill;
+            Visible = false;
+            DoubleBuffered = true;
+            ReadOnly = true;
             VirtualMode = true;
-            UseFiltering = true;
-            if (m_Settings.m_SnifferColumns.Count() == 0)
+            AllowUserToAddRows = false;
+            AllowUserToDeleteRows = false;
+            AllowUserToOrderColumns = true;
+            RowHeadersVisible = false;
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            BackgroundColor = SystemColors.Window;
+            AlternatingRowsDefaultCellStyle.BackColor = Color.LightBlue;
+
+            chosenColumns = settings.m_SnifferColumns.Count == 0
+                ? new List<string>
+                {
+                    "Timestamp", "ProcessId", "ThreadId", "UserSid", "Task", "Opcode",
+                    "InterfaceUuid", "ProcNum", "Protocol", "NetworkAddress", "Endpoint",
+                    "Params", "AuthenticationLevel", "ImpersonationLevel"
+                }
+                : settings.m_SnifferColumns;
+            BuildColumns();
+        }
+
+        public void ChooseColumns(Guid provider)
+        {
+            var available = EventRows.FieldNames.ToList();
+            try
             {
-                m_ChosenColumns = new List<string>() {
-                    "Timestamp",
-                    "ProcessId",
-                    "ThreadId",
-                    "UserSid",
-                    "Task",
-                    "Opcode",
-                    "InterfaceUuid",
-                    "ProcNum",
-                    "Protocol",
-                    "NetworkAddress",
-                    "Endpoint",
-                    "Params",
-                    "AuthenticationLevel",
-                    "ImpersonationLevel"
-                };
+                var info = EtwProviderParser.GetDistinctProviderEventInfo(provider);
+                if (info.TryGetValue("UserDataProperties", out var names))
+                {
+                    available.AddRange(names);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Unable to load columns: " + ex.Message);
+                return;
+            }
+
+            using var chooser = new EtwColumnPicker(available.Distinct().ToList(), chosenColumns, settings);
+            if (chooser.ShowDialog() == DialogResult.OK)
+            {
+                chosenColumns = chooser.m_SelectedColumns;
+                BuildColumns();
+            }
+        }
+
+        private void BuildColumns()
+        {
+            var names = chosenColumns.SelectMany(name => name == "Params"
+                ? new[] { "Params-0", "Params-1", "Params-2", "Params-3" }
+                : new[] { name }).Distinct().ToList();
+            Rebuild(() =>
+            {
+                Columns.Clear();
+                data.SetColumns(names);
+                foreach (var name in names)
+                {
+                    Columns.Add(new DataGridViewTextBoxColumn
+                    {
+                        Name = name,
+                        Width = name switch
+                        {
+                            "Timestamp" => 170,
+                            "ActivityId" or "InterfaceUuid" => 255,
+                            _ => Math.Max(105, TextRenderer.MeasureText(name, Font).Width + 35)
+                        },
+                        ToolTipText = "Click to sort. Right-click to filter.",
+                        SortMode = DataGridViewColumnSortMode.Programmatic
+                    });
+                }
+            });
+        }
+
+        public void SetGroupingStrategy(bool enabled) =>
+            Rebuild(() => data.GroupByActivity(enabled));
+
+        public void Append(List<ParsedEtwEvent> batch)
+        {
+            if (batch.Count == 0)
+            {
+                return;
+            }
+
+            if (data.Rows == data.Events)
+            {
+                data.Add(batch);
+                RowCount = data.Rows.Count;
             }
             else
             {
-                m_ChosenColumns = m_Settings.m_SnifferColumns;
+                Rebuild(() => data.Add(batch));
             }
-
-            DoubleClick += new EventHandler((object obj, EventArgs e2) =>
-            {
-                if (SelectedObjects == null || SelectedObjects.Count == 0)
-                {
-                    return;
-                }
-                var selectedRow = SelectedObjects.Cast<ParsedEtwEvent>().ToList()[0];
-            });
-            CellRightClick += RightClickHandler;
         }
 
-        public
-        void
-        ChooseColumns(Guid EtwProviderGuid)
+        public void Reset()
         {
-            var allColumns = new List<string>();
-            try
-            {
-                //
-                // Add any member of the ParsedEtwEvent class that is marked OLVColumn
-                //
-                var props = ReflectionHelper.GetOlvAttributes(typeof(ParsedEtwEvent));
-                allColumns.AddRange(props);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Unable to reflect ParsedEtwEvent: " + ex.Message);
-                return;
-            }
+            RowCount = 0;
+            data.Clear();
+        }
 
-            try
+        // Preserve selection by model identity, not the row number in an old view.
+        private void Rebuild(Action change)
+        {
+            var selection = SelectedRows.Cast<DataGridViewRow>()
+                .Select(row => data.Rows[row.Index]).Where(item => item != null).ToHashSet();
+            int top = FirstDisplayedScrollingRowIndex;
+            int left = HorizontalScrollingOffset;
+            RowCount = 0;
+            change();
+            foreach (DataGridViewColumn column in Columns)
             {
-                //
-                // Add columns for custom fields inside UserData.
-                //
-                var info = EtwProviderParser.GetDistinctProviderEventInfo(
-                    EtwProviderGuid);
-                if (info.ContainsKey("UserDataProperties"))
+                column.HeaderText = column.Name + (data.FilterFor(column.Name) == "" ? "" : " *");
+                column.HeaderCell.SortGlyphDirection = column.Name != data.SortColumn
+                    ? SortOrder.None
+                    : data.Descending ? SortOrder.Descending : SortOrder.Ascending;
+            }
+            RowCount = data.Rows.Count;
+            ClearSelection();
+            for (int i = 0; selection.Count > 0 && i < RowCount; i++)
+            {
+                if (selection.Remove(data.Rows[i]))
                 {
-                    allColumns.AddRange(info["UserDataProperties"]);
+                    Rows[i].Selected = true;
                 }
             }
-            catch (Exception ex)
+            if (top > 0 && top < RowCount)
             {
-                MessageBox.Show("Unable to load columns: " +
-                    ex.Message);
+                FirstDisplayedScrollingRowIndex = top;
+            }
+            HorizontalScrollingOffset = left;
+        }
+
+        protected override void OnCellValueNeeded(DataGridViewCellValueEventArgs e)
+        {
+            if (data.IsHeading(e.RowIndex))
+            {
+                e.Value = e.ColumnIndex == 0 ? data.Heading(e.RowIndex) : "";
+            }
+            else
+            {
+                e.Value = EventRows.Text(data.Rows[e.RowIndex], Columns[e.ColumnIndex].Name);
+            }
+            base.OnCellValueNeeded(e);
+        }
+
+        protected override void OnRowPrePaint(DataGridViewRowPrePaintEventArgs e)
+        {
+            if (!data.IsHeading(e.RowIndex))
+            {
+                base.OnRowPrePaint(e);
                 return;
             }
+            e.Handled = true;
+            e.Graphics.FillRectangle(SystemBrushes.Control, e.RowBounds);
+            var bounds = e.RowBounds;
+            bounds.X = 6;
+            TextRenderer.DrawText(e.Graphics, data.Heading(e.RowIndex), Font, bounds,
+                SystemColors.ControlText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+        }
 
-            using (var chooser = new EtwColumnPicker(
-                allColumns, m_ChosenColumns, m_Settings))
+        protected override void OnColumnHeaderMouseClick(DataGridViewCellMouseEventArgs e)
+        {
+            base.OnColumnHeaderMouseClick(e);
+            string column = Columns[e.ColumnIndex].Name;
+            if (e.Button == MouseButtons.Left)
             {
-                chooser.ShowDialog();
-                if (chooser.DialogResult == DialogResult.OK)
+                Rebuild(() => data.SortBy(column));
+            }
+            else if (e.Button == MouseButtons.Right)
+            {
+                ShowFilter(column);
+            }
+        }
+
+        private void ShowFilter(string column)
+        {
+            var menu = new ContextMenuStrip();
+            var input = new ToolStripTextBox { Text = data.FilterFor(column) };
+            menu.Items.Add("Filter " + column).Enabled = false;
+            menu.Items.Add(input);
+            void Apply(string text)
+            {
+                menu.Close();
+                Rebuild(() => data.FilterBy(column, text));
+            }
+            input.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
                 {
-                    m_ChosenColumns = chooser.m_SelectedColumns;
-                    BuildColumns();
+                    e.SuppressKeyPress = true;
+                    Apply(input.Text);
                 }
-            }
+            };
+            menu.Items.Add("Apply", null, (_, _) => Apply(input.Text));
+            menu.Items.Add("Clear filter", null, (_, _) => Apply(""));
+            menu.Closed += (_, _) => menu.Dispose();
+            menu.Show(Cursor.Position);
+            input.Focus();
         }
 
-        public
-        void
-        SetGroupingStrategy(bool EnableGroupingByActivity)
+        protected override void OnCellMouseClick(DataGridViewCellMouseEventArgs e)
         {
-            if (!EnableGroupingByActivity)
+            base.OnCellMouseClick(e);
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
             {
-                ShowGroups = false;
                 return;
             }
-            ShowGroups = true;
-            AlwaysGroupByColumn = AllColumns[4]; // ActivityID
-            BuildGroups();
-        }
-
-        public
-        void
-        BuildColumns()
-        {
-            //
-            // Add UserData columns that were chosen by the user (or the default ones)
-            //
-            var cols = new List<OLVColumn>();
-            foreach (var columnName in m_ChosenColumns)
+            if (data.IsHeading(e.RowIndex))
             {
-                OLVColumn col;
-
-                if (columnName == "Params")
+                if (e.Button == MouseButtons.Left)
                 {
-                    //
-                    // This is a special-case hack for Params, which is an
-                    // array of structs. This particular property is useful
-                    // for RPC, so we'll manually handle it. Other arrays
-                    // are not generally handled, because we have no idea
-                    // how many elements are there. Columns cannot be created
-                    // randomly on the fly as data comes in, so we have to
-                    // choose a random number of array elements to support now.
-                    // The column names produced below are aligned with how
-                    // EtwEventParser handles storing array elements in the
-                    // UserDataProperties array.
-                    //
-                    for (int i = 0; i < 4; i++)
-                    {
-                        col = new OLVColumn("Params-" + i, null);
-                        col.Renderer = new NoEllipsisRenderer();
-                        col.Name = "Params-" + i;
-                        col.AspectGetter = delegate (object Row)
-                        {
-                            if (Row == null)
-                            {
-                                return "";
-                            }
-                            var row = (ParsedEtwEvent)Row;
-                            if (!row.UserDataProperties.ContainsKey(col.Name))
-                            {
-                                return "";
-                            }
-                            return row.UserDataProperties[col.Name];
-                        };
-                        col.IsVisible = true;
-                        cols.Add(col);
-                    }
-                    continue;
+                    Rebuild(() => data.ToggleGroup(e.RowIndex));
                 }
-
-                col = new OLVColumn(columnName, null);
-                col.Renderer = new NoEllipsisRenderer();
-                col.Name = columnName;
-                col.AspectGetter = delegate (object Row)
-                {
-                    if (Row == null)
-                    {
-                        return "";
-                    }
-                    var row = (ParsedEtwEvent)Row;
-                    //
-                    // Use reflection to try to pull the value directly from a field
-                    // in the structure that matches this column name.
-                    //
-                    object value = null;
-                    try
-                    {
-                        var properties = Row.GetType().GetProperties(
-                            BindingFlags.Public | BindingFlags.Instance);
-                        properties.ToList().ForEach(property =>
-                        {
-                            if (property.Name.ToLower() == col.Name.ToLower())
-                            {
-                                value = property.GetValue(Row, null);
-                            }
-                        });
-                    }
-                    catch (Exception) { }
-
-                    //
-                    // Next, try the UserDataProperties array.
-                    //
-                    if (value == null)
-                    {
-                        if (!row.UserDataProperties.ContainsKey(col.Name))
-                        {
-                            return "";
-                        }
-                        return row.UserDataProperties[col.Name];
-                    }
-                    return value;
-                };
-                col.AspectToStringConverter = delegate (object Item)
-                {
-                    if (Item == null)
-                    {
-                        return "";
-                    }
-                    if (col.Name == "ProcessId" || col.Name == "ProcessID"
-                        || col.Name == "ThreadId")
-                    {
-                        return Item.ToString();
-                    }
-                    else if (col.Name == "UserSid")
-                    {
-
-                    }
-                    else if (long.TryParse(Item.ToString(), out long value))
-                    {
-                        return "0x" + value.ToString("X");
-                    }
-                    return Item.ToString();
-                };
-                col.IsVisible = true;
-                cols.Add(col);
+                return;
             }
-            AllColumns.AddRange(cols.ToArray());
-            foreach (var column in AllColumns)
-            {
-                column.MaximumWidth = -1;
-            }
-            AllColumns = cols;
-            RebuildColumns();
-        }
-
-        public
-        void
-        Update(List<ParsedEtwEvent> Events)
-        {
-            SuspendLayout();
-            AddObjects(Events);
-            ResumeLayout();
-        }
-
-        public
-        new
-        void
-        Reset()
-        {
-            ClearObjects();
-            Groups.Clear();
-        }
-
-        public
-        void
-        SaveAsText()
-        {
-            if (Objects == null)
+            if (e.Button != MouseButtons.Right)
             {
                 return;
             }
 
-            var data = Objects.Cast<ParsedEtwEvent>().ToList();
-            if (data.Count == 0)
+            if (!Rows[e.RowIndex].Selected)
             {
-                return;
+                ClearSelection();
+                Rows[e.RowIndex].Selected = true;
             }
-
-            StringBuilder sb = new StringBuilder();
-            data.ForEach(ev =>
-            {
-                sb.AppendLine(ev.ToString());
-            });
-            var location = Path.GetRandomFileName() + ".txt";
-            File.WriteAllText(location, sb.ToString());
-            var psi = new ProcessStartInfo();
-            psi.FileName = location;
-            psi.WorkingDirectory = Directory.GetParent(location).FullName;
-            psi.UseShellExecute = true;
-            Process.Start(psi);
+            var item = data.Rows[e.RowIndex];
+            var menu = new ContextMenuStrip();
+            TabPages.ContextMenu.AddCopyItems(menu, this, e.ColumnIndex, index => !data.IsHeading(index));
+            menu.Items.Add("Open in Library", null, (_, _) => OpenInLibrary(item));
+            menu.Closed += (_, _) => menu.Dispose();
+            menu.Show(Cursor.Position);
         }
 
-        private
-        void
-        RightClickHandler(
-            object Obj,
-            CellRightClickEventArgs Args
-            )
+        private void OpenInLibrary(ParsedEtwEvent item)
         {
-            TabPages.ContextMenu.BuildRightClickMenu(Args, new List<ToolStripMenuItem>{
-                new ToolStripMenuItem("Open in Library", null, ContextMenuOpenInLibrary),
-            });
-        }
-
-        private
-        void
-        ContextMenuOpenInLibrary(
-            object Sender,
-            EventArgs Args
-            )
-        {
-            object tag = ((ToolStripMenuItem)Sender).Tag;
-            if (tag == null)
-            {
-                return;
-            }
-            var args = (CellRightClickEventArgs)tag;
-            var evt = args.Model as ParsedEtwEvent;
-            if (!evt.UserDataProperties.ContainsKey("InterfaceUuid"))
+            var id = item.UserDataProperties?.GetValueOrDefault("InterfaceUuid");
+            if (string.IsNullOrEmpty(id))
             {
                 MessageBox.Show("Unable to show RPC server details because " +
                     "there is no interface UUID present in the ETW event.");
                 return;
             }
-            var interfaceId = evt.UserDataProperties["InterfaceUuid"].Replace(
-                "{", "").Replace("}", "");
-            m_Callbacks.ShowRpcServerDetailsCallback(interfaceId);
+            callbacks.ShowRpcServerDetailsCallback(id.Trim('{', '}'));
+        }
+
+        public void SaveAsText()
+        {
+            if (data.Events.Count == 0)
+            {
+                return;
+            }
+            var location = Path.GetRandomFileName() + ".txt";
+            File.WriteAllLines(location, data.Events.Select(item => item.ToString()));
+            Process.Start(new ProcessStartInfo(location) { UseShellExecute = true });
         }
     }
 }
