@@ -85,6 +85,34 @@ namespace UnitTests
         }
 
         [TestMethod]
+        public void ScrolledGridKeepsPositionAndSelectionWhenEventsArrive()
+        {
+            UiTest.Run(() =>
+            {
+                var settings = new Settings { m_SnifferColumns = new() { "ProcessId" } };
+                using var grid = new SnifferListview(new SnifferCallbackTable(), settings) { Visible = true };
+                grid.CreateControl();
+                const int count = 100000;
+                var id = Guid.NewGuid();
+                grid.Append(Enumerable.Range(0, count).Select(i => new ParsedEtwEvent
+                {
+                    ActivityId = id,
+                    ProcessId = (uint)i
+                }).ToList());
+                grid.FirstDisplayedScrollingRowIndex = count / 2;
+                grid.ClearSelection();
+                grid.Rows[count / 2].Selected = true;
+                grid.Append(new() { Sample(id, count, "Last") });
+                Assert.AreEqual(count / 2, grid.FirstDisplayedScrollingRowIndex);
+                Assert.AreEqual("100000", grid[0, count].Value);
+                grid.SetGroupingStrategy(true);
+                Assert.AreEqual(count + 2, grid.RowCount);
+                Assert.AreEqual(count / 2, grid.FirstDisplayedScrollingRowIndex);
+                Assert.AreEqual("50000", grid.SelectedRows[0].Cells[0].Value);
+            });
+        }
+
+        [TestMethod]
         public void VirtualGridPreservesSelectionAcrossGroupingAndBatches()
         {
             UiTest.Run(() =>
