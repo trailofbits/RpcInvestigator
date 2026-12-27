@@ -59,8 +59,15 @@ jobs:
           $output = Join-Path $env:RUNNER_TEMP 'RpcInvestigator-publish'
           $app = Start-Process (Join-Path $output 'RpcInvestigator.exe') -WorkingDirectory $output -PassThru
           try {
-            if (!$app.WaitForInputIdle(30000) -or $app.MainWindowTitle -ne 'RPC Investigator') {
-              throw 'The published app did not open its main window.'
+            # A helper thread can become idle before the main form is visible.
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            do {
+              Start-Sleep -Milliseconds 250
+              $app.Refresh()
+              if ($app.HasExited) { throw "Startup failed with exit code $($app.ExitCode)." }
+            } until ($app.MainWindowTitle -eq 'RPC Investigator' -or $timer.Elapsed.TotalSeconds -ge 30)
+            if ($app.MainWindowTitle -ne 'RPC Investigator') {
+              throw "Expected the RPC Investigator window. Found '$($app.MainWindowTitle)'."
             }
             if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000) -or $app.ExitCode -ne 0) {
               throw 'The published app did not exit normally.'
