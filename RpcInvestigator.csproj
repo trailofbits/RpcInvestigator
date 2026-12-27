@@ -4,7 +4,7 @@
 		<RootNamespace>RpcInvestigator</RootNamespace>
 		<AssemblyName>RpcInvestigator</AssemblyName>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net7.0-windows</TargetFramework>
+		<TargetFramework>net10.0-windows</TargetFramework>
 		<UseWindowsForms>true</UseWindowsForms>
 		<GenerateAssemblyInfo>true</GenerateAssemblyInfo>
 		<PublishSingleFile>false</PublishSingleFile>
