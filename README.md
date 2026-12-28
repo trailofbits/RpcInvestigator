@@ -96,9 +96,15 @@ The Rpc Investigator has several configuration settings.
 
 The configuration settings can be modified within the application through the **Edit -> Settings** menu.
 
-## Troubleshooting
+## Upgrading to .NET 10
 
 To run a build from this branch, install the x64 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) on Windows. The .NET 10 SDK for Windows includes this runtime.
+
+The first launch starts with an empty library in `%APPDATA%\RpcInvestigator\rpcserver-v1.db`. The .NET 7 library contains records written with BinaryFormatter, which .NET 10 no longer supports. RPC Investigator leaves the old `rpcserver.db` in the same directory untouched.
+
+Choose **Library → Refresh** to rebuild the cache. Use **File → Load from binary...** to add any files you previously loaded by hand. If you no longer have those files, keep the old database and application to access those entries. Renaming the old file will not convert it.
+
+## Troubleshooting
 
 RPC Investigator uses protobuf-net for saved libraries. It cannot open libraries created by the original .NET Framework version with BinaryFormatter.
 

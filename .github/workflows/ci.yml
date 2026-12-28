@@ -56,6 +56,12 @@ jobs:
       - name: Start and close the published application
         shell: pwsh
         run: |
+          # Simulate an upgrade on the disposable Windows runner.
+          $profileDir = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'RpcInvestigator'
+          [IO.Directory]::CreateDirectory($profileDir) | Out-Null
+          $legacy = Join-Path $profileDir 'rpcserver.db'
+          New-Item -ItemType File -Path $legacy -Value 'Previous library' -ErrorAction Stop | Out-Null
+          $original = (Get-FileHash $legacy).Hash
           $output = Join-Path $env:RUNNER_TEMP 'RpcInvestigator-publish'
           $app = Start-Process (Join-Path $output 'RpcInvestigator.exe') -WorkingDirectory $output -PassThru
           try {
@@ -76,5 +82,9 @@ jobs:
             if (!$app.HasExited) { $app.Kill() }
             $app.Dispose()
           }
+          if (!(Test-Path (Join-Path $profileDir 'rpcserver-v1.db') -PathType Leaf)) {
+            throw 'The published app did not create a fresh library.'
+          }
+          if ((Get-FileHash $legacy).Hash -ne $original) { throw 'The previous library changed.' }
       - name: Test
         run: dotnet test RpcInvestigator.sln --no-build --configuration Release --verbosity normal

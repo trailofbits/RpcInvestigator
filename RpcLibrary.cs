@@ -16,8 +16,6 @@ using System.Threading.Tasks;
 using NtApiDotNet.Win32;
 using NtApiDotNet;
 using ProtoBuf;
-using ProtoBuf.Serializers;
-using ProtoBuf.Meta;
 
 namespace RpcInvestigator
 {
@@ -43,11 +41,16 @@ namespace RpcInvestigator
     [ProtoBuf.ProtoContract]
     public class RpcServerEntry
     {
-        public RpcServerEntry()
-        {
-        }
-        [ProtoBuf.ProtoMember(1)]
         public Version InterfaceVersion;
+
+        // Version has no writable members for protobuf-net to restore.
+        [ProtoBuf.ProtoMember(1)]
+        private string VersionText
+        {
+            get => InterfaceVersion.ToString();
+            set => InterfaceVersion = Version.Parse(value);
+        }
+
         [ProtoBuf.ProtoMember(2)]
         public int PointerSize;
         [ProtoBuf.ProtoMember(3)]
@@ -67,7 +70,6 @@ namespace RpcInvestigator
 
         public RpcServerData()
         {
-            m_Version = 0;
             m_Entries = new Dictionary<Guid, List<RpcServerEntry>>();
         }
 
@@ -78,6 +80,7 @@ namespace RpcInvestigator
                 return false;
             }
 
+            var record = ServerRecord.Write(Server);
             if (!m_Entries.ContainsKey(Server.InterfaceId))
             {
                 m_Entries.Add(Server.InterfaceId, new List<RpcServerEntry>());
@@ -86,7 +89,7 @@ namespace RpcInvestigator
             m_Entries[Server.InterfaceId].Add(new RpcServerEntry()
             {
                 InterfaceVersion = Server.InterfaceVersion,
-                SerializedServer = Server.Serialize(),
+                SerializedServer = record,
                 PointerSize = IntPtr.Size
             });
             return true;
@@ -197,7 +200,7 @@ namespace RpcInvestigator
                         all.Add(kvp.Key, new List<RpcServer>());
                     }
                     all[kvp.Key].Add(
-                        RpcServer.Deserialize(serverEntry.SerializedServer));
+                        ServerRecord.Read(serverEntry.SerializedServer));
                 }
             }
             return all;
@@ -260,10 +263,10 @@ namespace RpcInvestigator
 
     public class RpcLibrary
     {
-        private static string m_DefaultPath = Path.Combine(
+        private const int CacheVersion = 1;
+        private static readonly string m_DefaultPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "RpcInvestigator");
-        private static string m_DefaultRpcServerDb = "rpcserver.db";
         private readonly string m_Path;
         private RpcServerData m_Data;
 
@@ -272,7 +275,8 @@ namespace RpcInvestigator
             m_Path = TargetPath;
             if (string.IsNullOrEmpty(m_Path))
             {
-                m_Path = Path.Combine(m_DefaultPath, m_DefaultRpcServerDb);
+                // Leave rpcserver.db and its BinaryFormatter records to the old app.
+                m_Path = Path.Combine(m_DefaultPath, $"rpcserver-v{CacheVersion}.db");
             }
             m_Data = new RpcServerData();
         }
@@ -311,8 +315,12 @@ namespace RpcInvestigator
                 {
                     using (var stream = File.OpenRead(m_Path))
                     {
-                        RuntimeTypeModel.Default.Add(typeof(Version));
-                        m_Data = Serializer.Deserialize<RpcServerData>(stream);
+                        var data = Serializer.Deserialize<RpcServerData>(stream);
+                        if (stream.Length != 0 && data.m_Version != CacheVersion)
+                        {
+                            throw new InvalidDataException($"Unsupported library version {data.m_Version}.");
+                        }
+                        m_Data = data;
                         Trace(TraceLoggerType.RpcLibrary,
                             TraceEventType.Verbose,
                             "Library: successfully loaded '" + m_Path + "'");
@@ -323,8 +331,7 @@ namespace RpcInvestigator
                 }
                 catch (Exception ex)
                 {
-                    throw new Exception("Failed to load database '" + m_Path +
-                        "': " + ex.Message);
+                    throw new InvalidDataException($"Failed to load database '{m_Path}': {ex.Message}", ex);
                 }
             }
         }
@@ -339,7 +346,7 @@ namespace RpcInvestigator
                     FileAccess.ReadWrite,
                     FileShare.ReadWrite))
                 {
-                    RuntimeTypeModel.Default.Add(typeof(Version));
+                    m_Data.m_Version = CacheVersion;
                     Serializer.Serialize(stream, m_Data);
                 }
             }
@@ -374,7 +381,7 @@ namespace RpcInvestigator
             {
                 return null;
             }
-            return RpcServer.Deserialize(item.SerializedServer);
+            return ServerRecord.Read(item.SerializedServer);
         }
 
         public List<RpcServer> Get(Guid InterfaceId)
@@ -385,7 +392,7 @@ namespace RpcInvestigator
                 return null;
             }
             return items.Select(
-                entry => RpcServer.Deserialize(entry.SerializedServer)).ToList();
+                entry => ServerRecord.Read(entry.SerializedServer)).ToList();
         }
 
         public List<RpcServer> GetAllServers()

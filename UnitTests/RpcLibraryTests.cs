@@ -8,6 +8,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RpcInvestigator;
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -26,6 +27,36 @@ namespace UnitTests
             var env = new Environment();
             env.Initialize();
             Assert.AreEqual(0, env.m_Library.GetServerCount());
+        }
+
+        [TestMethod]
+        public void LibraryIndexPreservesNonzeroVersion()
+        {
+            var entry = new RpcServerEntry { InterfaceVersion = new Version(3, 11) };
+            var restored = ProtoBuf.Serializer.DeepClone(entry);
+            Assert.AreEqual(entry.InterfaceVersion, restored.InterfaceVersion);
+        }
+
+        [TestMethod]
+        public void UnsupportedLibraryVersionIsRejectedWithoutChangingTheFile()
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                using (var stream = File.Create(path))
+                {
+                    ProtoBuf.Serializer.Serialize(stream, new RpcServerData { m_Version = 99 });
+                }
+                var original = File.ReadAllBytes(path);
+                var library = new RpcLibrary(path);
+                var error = Assert.ThrowsException<InvalidDataException>(library.Load);
+                StringAssert.Contains(error.Message, "Unsupported library version 99");
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         [TestMethod]
