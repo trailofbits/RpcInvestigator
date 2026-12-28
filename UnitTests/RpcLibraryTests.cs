@@ -6,9 +6,12 @@
 // the LICENSE file found in the root directory of this source tree.
 //
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NtApiDotNet.Ndr;
 using RpcInvestigator;
 using System;
+using System.IO;
 using System.Linq;
+using System.Runtime.Serialization;
 using System.Threading.Tasks;
 
 namespace UnitTests
@@ -29,6 +32,54 @@ namespace UnitTests
         }
 
         [TestMethod]
+        public void UnnamedExpressionsAndCombinedFlagsRoundTrip()
+        {
+            CheckValues((NdrExpressionType)0);
+            CheckValues((NdrParamAttributes)4123);
+        }
+
+        private static void CheckValues<T>(T unnamed) where T : struct, Enum
+        {
+            var values = Enum.GetValues<T>().Prepend(unnamed).ToArray();
+            var serializer = new DataContractSerializer(typeof(T[]));
+            serializer.SetSerializationSurrogateProvider(new ServerRecord.NumericEnumSurrogate());
+            using var stream = new MemoryStream();
+            serializer.WriteObject(stream, values);
+            stream.Position = 0;
+            CollectionAssert.AreEqual(values, (T[])serializer.ReadObject(stream));
+        }
+
+        [TestMethod]
+        public void LibraryIndexPreservesNonzeroVersion()
+        {
+            var entry = new RpcServerEntry { InterfaceVersion = new Version(3, 11) };
+            var restored = ProtoBuf.Serializer.DeepClone(entry);
+            Assert.AreEqual(entry.InterfaceVersion, restored.InterfaceVersion);
+        }
+
+        [TestMethod]
+        public void UnsupportedLibraryVersionIsRejectedWithoutChangingTheFile()
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                using (var stream = File.Create(path))
+                {
+                    ProtoBuf.Serializer.Serialize(stream, new RpcServerData { m_Version = 99 });
+                }
+                var original = File.ReadAllBytes(path);
+                var library = new RpcLibrary(path);
+                var error = Assert.ThrowsException<InvalidDataException>(library.Load);
+                StringAssert.Contains(error.Message, "Unsupported library version 99");
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [TestMethod]
         public void SaveLibrary()
         {
             var env = new Environment();
@@ -37,13 +88,20 @@ namespace UnitTests
             Task.Run(() => env.m_Library.Refresh(
                 env.m_Settings, null, null, null, s_MaxServers)).Wait();
             Assert.IsTrue(env.m_Library.GetServerCount() > 0);
-            try
+            var saved = env.m_Library.GetAllServers();
+            env.m_Library.Save();
+            env.m_Library.Clear();
+            env.m_Library.Load();
+            Assert.AreEqual(saved.Count, env.m_Library.GetServerCount());
+            foreach (var expected in saved)
             {
-                env.m_Library.Save();
-            }
-            catch (Exception ex)
-            {
-                Assert.Fail("Save threw an exception: " + ex.Message);
+                var actual = env.m_Library.Get(expected.InterfaceId, expected.InterfaceVersion);
+                Assert.IsNotNull(actual);
+                Assert.AreEqual(expected.InterfaceId, actual.InterfaceId);
+                Assert.AreEqual(expected.InterfaceVersion, actual.InterfaceVersion);
+                Assert.AreEqual(expected.FilePath, actual.FilePath);
+                CollectionAssert.AreEqual(expected.Procedures.Select(p => p.Name).ToArray(),
+                    actual.Procedures.Select(p => p.Name).ToArray());
             }
         }
 

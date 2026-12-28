@@ -96,11 +96,17 @@ The Rpc Investigator has several configuration settings.
 
 The configuration settings can be modified within the application through the **Edit -> Settings** menu.
 
+## Upgrading to .NET 10
+
+To run a build from this branch, install the x64 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) on Windows. The .NET 10 SDK for Windows includes this runtime.
+
+The first launch starts with an empty library in `%APPDATA%\RpcInvestigator\rpcserver-v1.db`. The .NET 7 library contains records written with BinaryFormatter, which .NET 10 no longer supports. RPC Investigator leaves the old `rpcserver.db` in the same directory untouched.
+
+Choose **Library → Refresh** to rebuild the cache. Use **File → Load from binary...** to add any files you previously loaded by hand. If you no longer have those files, keep the old database and application to access those entries. Renaming the old file will not convert it.
+
 ## Troubleshooting
 
-After its initial release, RPC Investigator was converted from a .NET Framework application to a .NET 7 application. If you run into build issues, make sure Visual Studio is up-to-date. Wiping all build output folders prior to building from the .NET Framework version is a good idea.
-
-Also, due to the move from the insecure BinaryFormatter class to protobuf-net, RPC libraries generated with the .NET framework version are incompatible with the .NET version.
+RPC Investigator uses protobuf-net for saved libraries. It cannot open libraries created by the original .NET Framework version with BinaryFormatter.
 
 If you're experiencing random crashes in RPC Investigator, you might find a solution in asking your administrator to tweak your EDR. We have found that some EDRs do not behave sanely with JIT'ed languages.
 
@@ -108,9 +114,9 @@ In some cases RPC Investigator is detected as malicious by EDRs, including some 
 
 ## Development Environment
 
-1. Install [Visual Studio Community 2022](https://visualstudio.microsoft.com/vs/community/), make sure to select the **.NET Desktop Development** workflow.
-2. Download and install the latest [Windows 10 SDK](https://developer.microsoft.com/en-us/windows/downloads/windows-sdk/). Perform a full installation so that .NET 4.8.1 and Debugging Tools are installed.
-3. Open the Solution and verify that the projects loaded correctly. If there is an error about missing .NET 4.8.1 Targeting Pack, download and install [.NET Framework 4.8.1 Developer Pack](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net481) and then restart Visual Studio.
+1. Install the x64 [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) on Windows. If you use Visual Studio, select the **.NET desktop development** workload in [Visual Studio 2026](https://visualstudio.microsoft.com/vs/community/).
+2. Install the [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/windows-sdk/) with Debugging Tools for Windows. The application and tests use the x64 `dbghelp.dll`.
+3. From the repository root, run `dotnet build RpcInvestigator.sln -c Release` and `dotnet test RpcInvestigator.sln -c Release --no-build`.
 
 ## Further Reading
 
