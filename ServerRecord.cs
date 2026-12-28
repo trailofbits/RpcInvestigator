@@ -34,6 +34,25 @@ namespace RpcInvestigator
                     .Append(typeof(ReadOnlyCollection<NdrExpression>))
             });
 
+        static ServerRecord()
+        {
+            Serializer.SetSerializationSurrogateProvider(new ExpressionTypeSurrogate());
+        }
+
+        // NtApiDotNet uses zero for an empty expression. This value has no
+        // enum name, so store the underlying integer for this field.
+        internal sealed class ExpressionTypeSurrogate : ISerializationSurrogateProvider
+        {
+            public Type GetSurrogateType(Type type) =>
+                type == typeof(NdrExpressionType) ? typeof(int) : type;
+
+            public object GetObjectToSerialize(object value, Type targetType) =>
+                value is NdrExpressionType kind ? (int)kind : value;
+
+            public object GetDeserializedObject(object value, Type targetType) =>
+                targetType == typeof(NdrExpressionType) ? (NdrExpressionType)(int)value : value;
+        }
+
         internal static byte[] Write(RpcServer server)
         {
             using var stream = new MemoryStream();

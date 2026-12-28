@@ -6,10 +6,12 @@
 // the LICENSE file found in the root directory of this source tree.
 //
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NtApiDotNet.Ndr;
 using RpcInvestigator;
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization;
 using System.Threading.Tasks;
 
 namespace UnitTests
@@ -27,6 +29,18 @@ namespace UnitTests
             var env = new Environment();
             env.Initialize();
             Assert.AreEqual(0, env.m_Library.GetServerCount());
+        }
+
+        [TestMethod]
+        public void EmptyAndNamedExpressionTypesRoundTrip()
+        {
+            var kinds = Enum.GetValues<NdrExpressionType>().Prepend((NdrExpressionType)0).ToArray();
+            var serializer = new DataContractSerializer(typeof(NdrExpressionType[]));
+            serializer.SetSerializationSurrogateProvider(new ServerRecord.ExpressionTypeSurrogate());
+            using var stream = new MemoryStream();
+            serializer.WriteObject(stream, kinds);
+            stream.Position = 0;
+            CollectionAssert.AreEqual(kinds, (NdrExpressionType[])serializer.ReadObject(stream));
         }
 
         [TestMethod]
