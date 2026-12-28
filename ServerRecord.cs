@@ -36,21 +36,21 @@ namespace RpcInvestigator
 
         static ServerRecord()
         {
-            Serializer.SetSerializationSurrogateProvider(new ExpressionTypeSurrogate());
+            Serializer.SetSerializationSurrogateProvider(new NumericEnumSurrogate());
         }
 
-        // NtApiDotNet uses zero for an empty expression. This value has no
-        // enum name, so store the underlying integer for this field.
-        internal sealed class ExpressionTypeSurrogate : ISerializationSurrogateProvider
+        // NDR records contain unnamed enum values and combined flag bits.
+        // Preserve their signedness and width instead of relying on enum names.
+        internal sealed class NumericEnumSurrogate : ISerializationSurrogateProvider
         {
             public Type GetSurrogateType(Type type) =>
-                type == typeof(NdrExpressionType) ? typeof(int) : type;
+                type.IsEnum ? Enum.GetUnderlyingType(type) : type;
 
             public object GetObjectToSerialize(object value, Type targetType) =>
-                value is NdrExpressionType kind ? (int)kind : value;
+                value is Enum kind ? Convert.ChangeType(kind, kind.GetTypeCode()) : value;
 
             public object GetDeserializedObject(object value, Type targetType) =>
-                targetType == typeof(NdrExpressionType) ? (NdrExpressionType)(int)value : value;
+                targetType.IsEnum ? Enum.ToObject(targetType, value) : value;
         }
 
         internal static byte[] Write(RpcServer server)

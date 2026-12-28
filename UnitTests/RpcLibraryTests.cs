@@ -32,15 +32,21 @@ namespace UnitTests
         }
 
         [TestMethod]
-        public void EmptyAndNamedExpressionTypesRoundTrip()
+        public void UnnamedExpressionsAndCombinedFlagsRoundTrip()
         {
-            var kinds = Enum.GetValues<NdrExpressionType>().Prepend((NdrExpressionType)0).ToArray();
-            var serializer = new DataContractSerializer(typeof(NdrExpressionType[]));
-            serializer.SetSerializationSurrogateProvider(new ServerRecord.ExpressionTypeSurrogate());
+            CheckValues((NdrExpressionType)0);
+            CheckValues((NdrParamAttributes)4123);
+        }
+
+        private static void CheckValues<T>(T unnamed) where T : struct, Enum
+        {
+            var values = Enum.GetValues<T>().Prepend(unnamed).ToArray();
+            var serializer = new DataContractSerializer(typeof(T[]));
+            serializer.SetSerializationSurrogateProvider(new ServerRecord.NumericEnumSurrogate());
             using var stream = new MemoryStream();
-            serializer.WriteObject(stream, kinds);
+            serializer.WriteObject(stream, values);
             stream.Position = 0;
-            CollectionAssert.AreEqual(kinds, (NdrExpressionType[])serializer.ReadObject(stream));
+            CollectionAssert.AreEqual(values, (T[])serializer.ReadObject(stream));
         }
 
         [TestMethod]
